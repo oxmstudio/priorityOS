@@ -76,7 +76,7 @@ export default function Home() {
 
         <a
           className="landing-cta btn-cal"
-          href={localMode ? '/dashboard?local=1' : GOOGLE_CONNECT}
+          href={localMode ? '/dashboard/index.html?local=1' : GOOGLE_CONNECT}
         >
           Open Priority Manager
         </a>

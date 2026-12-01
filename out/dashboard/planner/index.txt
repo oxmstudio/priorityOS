@@ -1,0 +1,90 @@
+2:I[5682,["790","static/chunks/790-7f8636efe3a6d993.js","951","static/chunks/951-0618078aa23033c6.js","880","static/chunks/app/dashboard/planner/page-cc2e35969022e1d9.js"],"default"]
+3:I[9275,[],""]
+4:I[1343,[],""]
+5:I[4080,["185","static/chunks/app/layout-585f21604ff9e4c5.js"],""]
+7:I[3785,["185","static/chunks/app/layout-585f21604ff9e4c5.js"],"default"]
+6:Tf2a,
+(function(){
+  if (window.__priorityOSWorkspaceFetchPatch) return;
+  window.__priorityOSWorkspaceFetchPatch = true;
+  var originalFetch = window.fetch.bind(window);
+  function getMode(){
+    try { return localStorage.getItem('priorityos.mode') === 'personal' ? 'personal' : 'business'; }
+    catch(e){ return 'business'; }
+  }
+  function withMode(url){
+    var mode = getMode();
+    var separator = url.indexOf('?') === -1 ? '?' : '&';
+    return url + separator + 'mode=' + encodeURIComponent(mode);
+  }
+  window.fetch = function(input, init){
+    var url = typeof input === 'string' ? input : input && input.url;
+    var method = String((init && init.method) || 'GET').toUpperCase();
+    if (url && url.indexOf('/api/state') !== -1) {
+      if (typeof input === 'string') input = withMode(input);
+      else if (input && input.url) input = new Request(withMode(input.url), input);
+      if (method === 'PUT' && init && init.body) {
+        try {
+          var body = JSON.parse(init.body);
+          body.mode = getMode();
+          init = Object.assign({}, init, { body: JSON.stringify(body) });
+        } catch(e) {}
+      }
+    }
+    return originalFetch(input, init);
+  };
+
+  function setupAccountMenu(){
+    var profile = document.querySelector('.dash-profile');
+    if (!profile || profile.dataset.accountMenuReady === '1') return;
+    profile.dataset.accountMenuReady = '1';
+    profile.style.cursor = 'pointer';
+    profile.style.position = 'relative';
+    profile.setAttribute('role','button');
+    profile.setAttribute('tabindex','0');
+    profile.setAttribute('aria-label','Account menu');
+
+    var menu = document.createElement('div');
+    menu.style.cssText = 'position:absolute;right:0;top:calc(100% + 10px);min-width:190px;padding:7px;background:#101010;border:1px solid rgba(255,255,255,.14);border-radius:12px;box-shadow:0 18px 45px rgba(0,0,0,.55);z-index:1000;display:none;';
+    menu.innerHTML = '<button data-account-action="switch" style="display:block;width:100%;padding:10px 12px;border:0;border-radius:8px;background:transparent;color:#fff;text-align:left;font:500 12px Inter,sans-serif;cursor:pointer">Switch Google account</button><button data-account-action="logout" style="display:block;width:100%;padding:10px 12px;border:0;border-radius:8px;background:transparent;color:rgba(255,255,255,.7);text-align:left;font:500 12px Inter,sans-serif;cursor:pointer">Log out</button>';
+    profile.appendChild(menu);
+
+    function close(){menu.style.display='none';}
+    function toggle(e){
+      if(e) e.stopPropagation();
+      menu.style.display = menu.style.display === 'none' ? 'block' : 'none';
+    }
+    profile.addEventListener('click', function(e){
+      if(e.target.closest('[data-account-action]')) return;
+      toggle(e);
+    });
+    profile.addEventListener('keydown', function(e){
+      if(e.key === 'Enter' || e.key === ' '){e.preventDefault();toggle(e);}
+    });
+    menu.addEventListener('click', async function(e){
+      var action = e.target.closest('[data-account-action]')?.getAttribute('data-account-action');
+      if(!action) return;
+      close();
+      if(action === 'switch'){
+        try { await originalFetch('/api/auth/logout',{method:'POST'}); } catch(_e) {}
+        window.location.href='/api/auth/google?returnTo=/dashboard';
+      } else {
+        try { await originalFetch('/api/auth/logout',{method:'POST'}); } catch(_e) {}
+        window.location.href='/dashboard';
+      }
+    });
+    document.addEventListener('click',function(e){if(!profile.contains(e.target))close();});
+  }
+
+  function watchForAccountMenu(){
+    setupAccountMenu();
+    if(window.MutationObserver){
+      new MutationObserver(setupAccountMenu).observe(document.body,{childList:true,subtree:true});
+    }
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded',watchForAccountMenu);
+  else watchForAccountMenu();
+})();
+0:["F1MRTW7g6baERX7sYugfq",[[["",{"children":["dashboard",{"children":["planner",{"children":["__PAGE__",{}]}]}]},"$undefined","$undefined",true],["",{"children":["dashboard",{"children":["planner",{"children":["__PAGE__",{},[["$L1",["$","$L2",null,{}]],null],null]},["$","$L3",null,{"parallelRouterKey":"children","segmentPath":["children","dashboard","children","planner","children"],"error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L4",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":"$undefined","notFoundStyles":"$undefined","styles":null}],null]},["$","$L3",null,{"parallelRouterKey":"children","segmentPath":["children","dashboard","children"],"error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L4",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":"$undefined","notFoundStyles":"$undefined","styles":null}],null]},[["$","html",null,{"lang":"en","children":["$","body",null,{"children":[["$","$L5",null,{"id":"priorityos-workspace-fetch","strategy":"afterInteractive","children":"$6"}],["$","$L3",null,{"parallelRouterKey":"children","segmentPath":["children"],"error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L4",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":"404"}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],"notFoundStyles":[],"styles":null}],["$","footer",null,{"className":"site-footer","children":[["$","span",null,{"children":["© ",2026," PriorityOS"]}],["$","a",null,{"href":"/privacy","children":"Privacy Policy"}],["$","a",null,{"href":"/terms","children":"Terms of Service"}]]}],["$","$L7",null,{}]]}]}],null],null],[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/css/2f80a1f3bbda9674.css","precedence":"next","crossOrigin":"$undefined"}]],[null,"$L8"]]]]]
+8:[["$","meta","0",{"name":"viewport","content":"width=device-width, initial-scale=1"}],["$","meta","1",{"charSet":"utf-8"}],["$","title","2",{"children":"Planner — PriorityOS Dashboard"}],["$","meta","3",{"name":"description","content":"Plan and schedule priorities inside your PriorityOS account dashboard."}]]
+1:null
