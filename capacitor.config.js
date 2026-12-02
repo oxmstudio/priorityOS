@@ -1,6 +1,6 @@
 const config = {
   appId: 'app.priorityos.local',
-  appName: 'PriorityOS',
+  appName: 'OXM OS',
   webDir: 'out',
   bundledWebRuntime: false,
   android: {

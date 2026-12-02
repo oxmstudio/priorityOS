@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">PriorityOS</string>
-    <string name="title_activity_main">PriorityOS</string>
+    <string name="app_name">OXM OS</string>
+    <string name="title_activity_main">OXM OS</string>
     <string name="package_name">app.priorityos.local</string>
     <string name="custom_url_scheme">app.priorityos.local</string>
 </resources>

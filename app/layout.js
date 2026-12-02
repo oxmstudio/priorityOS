@@ -5,7 +5,7 @@ import './workboard.css';
 import TaskNotesPatch from './TaskNotesPatch';
 
 export const metadata = {
-  title: 'PriorityOS — Calendar Sync',
+  title: 'OXM OS',
   description: 'Decide, do, and deliver with Google Calendar sync and Vercel Blob storage.'
 };
 
@@ -100,7 +100,7 @@ export default function RootLayout({ children }) {
         <Script id="priorityos-workspace-fetch" strategy="afterInteractive">{workspaceFetchPatch}</Script>
         {children}
         <footer className="site-footer">
-          <span>© {new Date().getFullYear()} PriorityOS</span>
+          <span>© {new Date().getFullYear()} OXM OS</span>
           <a href="/privacy">Privacy Policy</a>
           <a href="/terms">Terms of Service</a>
         </footer>

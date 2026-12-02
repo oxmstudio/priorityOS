@@ -1,7 +1,7 @@
 import DashboardClientIntegrated from './DashboardClientIntegrated';
 
 export const metadata = {
-  title: 'Dashboard — PriorityOS',
+  title: 'Dashboard — OXM OS',
   description: 'Your PriorityOS account dashboard.'
 };
 
