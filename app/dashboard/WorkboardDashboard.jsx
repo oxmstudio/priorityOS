@@ -27,8 +27,8 @@ const MIN_ZOOM=0.5,MAX_ZOOM=4,ZOOM_STEP=0.25;
 function validAspect(value){const n=Number(value);return Number.isFinite(n)&&n>0?n:null}
 function MoodBoard({canvas,saveCanvas}){
  const inputRef=useRef(null),boardRef=useRef(null),dragRef=useRef(null),resizeRef=useRef(null),repairingRef=useRef(false),menuRef=useRef(null),longPressRef=useRef(null);
- const[items,setItems]=useState(Array.isArray(canvas?.items)?canvas.items:[]),[uploading,setUploading]=useState(false),[saving,setSaving]=useState(false),[menu,setMenu]=useState(null),[zoom,setZoom]=useState(1);
- useEffect(()=>{setItems(Array.isArray(canvas?.items)?canvas.items:[])},[canvas?.items]);
+ const[items,setItems]=useState(Array.isArray(canvas?.items)?canvas.items:[]),[uploading,setUploading]=useState(false),[saving,setSaving]=useState(false),[menu,setMenu]=useState(null),[zoom,setZoom]=useState(1),[selectedId,setSelectedId]=useState(null);
+ useEffect(()=>{const next=Array.isArray(canvas?.items)?canvas.items:[];setItems(next);setSelectedId(current=>next.some(item=>item.id===current)?current:null)},[canvas?.items]);
  useEffect(()=>{
   try{
    const saved=Number(window.localStorage.getItem(CANVAS_SIZE_KEY));
@@ -76,17 +76,20 @@ function MoodBoard({canvas,saveCanvas}){
  function beginTouchPress(e,item){
   if(e.button!==0)return;
   const startX=e.clientX,startY=e.clientY;
+  let moved=false,opened=false;
   if(longPressRef.current){clearTimeout(longPressRef.current);longPressRef.current=null}
-  const cleanup=()=>{window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',cancel);window.removeEventListener('pointercancel',cancel);window.removeEventListener('scroll',onScroll)};
+  const cleanup=()=>{window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',finish);window.removeEventListener('pointercancel',cancel);window.removeEventListener('scroll',onScroll)};
   const cancel=()=>{if(longPressRef.current){clearTimeout(longPressRef.current);longPressRef.current=null}cleanup()};
-  const onScroll=()=>cancel();
-  const move=ev=>{if(Math.hypot(ev.clientX-startX,ev.clientY-startY)>8)cancel()};
-  longPressRef.current=setTimeout(()=>{longPressRef.current=null;cleanup();openOrderMenu(item,startX,startY)},550);
-  window.addEventListener('pointermove',move);window.addEventListener('pointerup',cancel);window.addEventListener('pointercancel',cancel);window.addEventListener('scroll',onScroll,{passive:true});
+  const onScroll=()=>{moved=true;cancel()};
+  const move=ev=>{if(Math.hypot(ev.clientX-startX,ev.clientY-startY)>8){moved=true;cancel()}};
+  const finish=()=>{if(longPressRef.current){clearTimeout(longPressRef.current);longPressRef.current=null}cleanup();if(!moved&&!opened)setSelectedId(current=>current===item.id?null:item.id)};
+  longPressRef.current=setTimeout(()=>{opened=true;longPressRef.current=null;cleanup();openOrderMenu(item,startX,startY)},550);
+  window.addEventListener('pointermove',move);window.addEventListener('pointerup',finish);window.addEventListener('pointercancel',cancel);window.addEventListener('scroll',onScroll,{passive:true});
 }
  function beginDrag(e,item){
   if(e.button!==0)return;
   e.preventDefault();
+  setSelectedId(item.id);
   if(longPressRef.current){clearTimeout(longPressRef.current);longPressRef.current=null}
   const rect=getBoardRect();if(!rect)return;
   const aspect=getAspect(item),tile=e.currentTarget,measured=tile?.getBoundingClientRect();
@@ -98,8 +101,8 @@ function MoodBoard({canvas,saveCanvas}){
   function cleanup(){window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',end);window.removeEventListener('pointercancel',end)}
   dragRef.current=d;window.addEventListener('pointermove',move);window.addEventListener('pointerup',end);window.addEventListener('pointercancel',end)
  }
- function beginResize(e,item,corner){if(e.button!==0)return;e.preventDefault();e.stopPropagation();const rect=getBoardRect();if(!rect)return;const tile=e.currentTarget.parentElement;const img=tile?.querySelector('img');const aspect=getAspect(item)||(img?.naturalWidth&&img?.naturalHeight?img.naturalWidth/img.naturalHeight:null);if(!aspect)return;const widthToHeightPercent=rect.width/rect.height;const startH=item.w*widthToHeightPercent/aspect;resizeRef.current={id:item.id,corner,startX:e.clientX,startY:e.clientY,startXPos:item.x,startYPos:item.y,startW:item.w,startH,aspect,rect};const move=ev=>{const r=resizeRef.current;if(!r)return;const dx=(ev.clientX-r.startX)/r.rect.width*100;let w=r.startW;if(r.corner.includes('r'))w=r.startW+dx;else if(r.corner.includes('l'))w=r.startW-dx;const minW=8;w=Math.max(minW,w);let x=r.startXPos;if(r.corner.includes('l'))x=r.startXPos+r.startW-w;let h=w*r.rect.width/r.rect.height/r.aspect;if(r.corner.includes('t')){var y=r.startYPos+r.startH-h}else{var y=r.startYPos}const maxRight=100-x;if(w>maxRight){w=maxRight;h=w*r.rect.width/r.rect.height/r.aspect;if(r.corner.includes('l'))x=r.startXPos+r.startW-w}if(h>r.rect.maxY-y){h=r.rect.maxY-y;w=h*r.rect.height/r.rect.width*r.aspect;if(w<minW){w=minW;h=w*r.rect.width/r.rect.height/r.aspect}if(r.corner.includes('l'))x=r.startXPos+r.startW-w;if(r.corner.includes('t'))y=r.startYPos+r.startH-h}setItems(current=>current.map(tile=>tile.id===r.id?{...tile,x:Math.max(0,Math.min(100-w,x)),y:Math.max(0,Math.min(r.rect.maxY-h,y)),w,aspectRatio:r.aspect}:tile))};const end=()=>{const r=resizeRef.current;resizeRef.current=null;window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',end);if(!r||!saveCanvas)return;setItems(current=>{setSaving(true);Promise.resolve(saveCanvas({items:current})).catch(error=>alert(error.message||'Could not save mood board.')).finally(()=>setSaving(false));return current})};window.addEventListener('pointermove',move);window.addEventListener('pointerup',end)}
- function remove(item){if(!window.confirm('Remove this image from the mood board?'))return;persist(items.filter(tile=>tile.id!==item.id));fetch(`/api/moodboard/upload?id=${encodeURIComponent(item.id)}`,{method:'DELETE'}).catch(()=>{})}
+ function beginResize(e,item,corner){if(e.button!==0)return;e.preventDefault();e.stopPropagation();setSelectedId(item.id);const rect=getBoardRect();if(!rect)return;const tile=e.currentTarget.parentElement;const img=tile?.querySelector('img');const aspect=getAspect(item)||(img?.naturalWidth&&img?.naturalHeight?img.naturalWidth/img.naturalHeight:null);if(!aspect)return;const widthToHeightPercent=rect.width/rect.height;const startH=item.w*widthToHeightPercent/aspect;resizeRef.current={id:item.id,corner,startX:e.clientX,startY:e.clientY,startXPos:item.x,startYPos:item.y,startW:item.w,startH,aspect,rect};const move=ev=>{const r=resizeRef.current;if(!r)return;const dx=(ev.clientX-r.startX)/r.rect.width*100;let w=r.startW;if(r.corner.includes('r'))w=r.startW+dx;else if(r.corner.includes('l'))w=r.startW-dx;const minW=8;w=Math.max(minW,w);let x=r.startXPos;if(r.corner.includes('l'))x=r.startXPos+r.startW-w;let h=w*r.rect.width/r.rect.height/r.aspect;if(r.corner.includes('t')){var y=r.startYPos+r.startH-h}else{var y=r.startYPos}const maxRight=100-x;if(w>maxRight){w=maxRight;h=w*r.rect.width/r.rect.height/r.aspect;if(r.corner.includes('l'))x=r.startXPos+r.startW-w}if(h>r.rect.maxY-y){h=r.rect.maxY-y;w=h*r.rect.height/r.rect.width*r.aspect;if(w<minW){w=minW;h=w*r.rect.width/r.rect.height/r.aspect}if(r.corner.includes('l'))x=r.startXPos+r.startW-w;if(r.corner.includes('t'))y=r.startYPos+r.startH-h}setItems(current=>current.map(tile=>tile.id===r.id?{...tile,x:Math.max(0,Math.min(100-w,x)),y:Math.max(0,Math.min(r.rect.maxY-h,y)),w,aspectRatio:r.aspect}:tile))};const end=()=>{const r=resizeRef.current;resizeRef.current=null;window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',end);if(!r||!saveCanvas)return;setItems(current=>{setSaving(true);Promise.resolve(saveCanvas({items:current})).catch(error=>alert(error.message||'Could not save mood board.')).finally(()=>setSaving(false));return current})};window.addEventListener('pointermove',move);window.addEventListener('pointerup',end)}
+ function remove(item){if(!window.confirm('Remove this image from the mood board?'))return;if(selectedId===item.id)setSelectedId(null);persist(items.filter(tile=>tile.id!==item.id));fetch(`/api/moodboard/upload?id=${encodeURIComponent(item.id)}`,{method:'DELETE'}).catch(()=>{})}
  function moveLayer(id,action){
   const order=new Map(items.map((t,i)=>[t.id,i]));
   const ordered=[...items].sort((a,b)=>(Number(a.z)||0)-(Number(b.z)||0)||(order.get(a.id)??0)-(order.get(b.id)??0));
@@ -110,7 +113,7 @@ function MoodBoard({canvas,saveCanvas}){
  }
  return <section className="moodboard-card">
   <div className="moodboard-head">
-   <div><span className="pane-kicker">Visual Direction</span><h2>Mood Board</h2><p>Drag the ⠿ handle to arrange images. Long-press for layer order. Use + for more canvas space.</p></div>
+   <div><span className="pane-kicker">Visual Direction</span><h2>Mood Board</h2><p>Tap an image for controls; tap again to hide them. Drag ⠿ to arrange. Long-press for layer order.</p></div>
    <div className="moodboard-actions">
     <span className="moodboard-status">{saving?'Saving…':items.length?`${items.length} image${items.length===1?'':'s'}`:'Empty'}</span>
     <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" multiple hidden onChange={upload}/>
@@ -122,11 +125,11 @@ function MoodBoard({canvas,saveCanvas}){
     </div>
    </div>
   </div>
-  <div className="moodboard-canvas" ref={boardRef} style={{'--mood-zoom':zoom}}>
+  <div className="moodboard-canvas" ref={boardRef} style={{'--mood-zoom':zoom}} onPointerDown={e=>{if(e.target===e.currentTarget)setSelectedId(null)}}>
    {items.length?items.map((item,i)=>{
     const aspect=getAspect(item);
     const shape=aspect?{aspectRatio:aspect}:{height:`${(item.h||item.w)/zoom}%`};
-    return <div key={item.id} className="moodboard-tile" style={{left:`${item.x}%`,top:`${item.y/zoom}%`,width:`${item.w}%`,...shape,zIndex:item.z||i+1}} onPointerDown={e=>{if(e.pointerType==='mouse')beginDrag(e,item);else beginTouchPress(e,item)}} onContextMenu={e=>{e.preventDefault();if(longPressRef.current){clearTimeout(longPressRef.current);longPressRef.current=null}openOrderMenu(item,e.clientX,e.clientY)}}>
+    return <div key={item.id} className={`moodboard-tile${selectedId===item.id?' selected':''}`} style={{left:`${item.x}%`,top:`${item.y/zoom}%`,width:`${item.w}%`,...shape,zIndex:item.z||i+1}} onPointerDown={e=>{if(e.pointerType==='mouse')beginDrag(e,item);else beginTouchPress(e,item)}} onContextMenu={e=>{e.preventDefault();if(longPressRef.current){clearTimeout(longPressRef.current);longPressRef.current=null}openOrderMenu(item,e.clientX,e.clientY)}}>
      <img src={item.url} alt={item.name||'Mood board image'} draggable="false"/>
      <button className="moodboard-move" onPointerDown={e=>{e.stopPropagation();beginDrag(e,item)}} aria-label="Move image" title="Drag to move">⠿</button>
      <button className="moodboard-remove" onPointerDown={e=>e.stopPropagation()} onClick={e=>{e.stopPropagation();remove(item)}} aria-label="Remove image">×</button>
